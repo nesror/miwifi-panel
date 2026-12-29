@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>路由器增强面板</title>
+<style>
+  :root {
+    --bg: #f4f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8f9fc;
+    --border: #e6e8f0;
+    --border-strong: #d5d9e6;
+    --text: #1b1f2b;
+    --text-2: #5c6478;
+    --text-3: #8b93a7;
+    --accent: #ff6a00;
+    --accent-2: #ff8a3d;
+    --accent-soft: #fff1e6;
+    --indigo: #4f46e5;
+    --indigo-soft: #eef0ff;
+    --green: #0f9d6b;
+    --green-soft: #e7f7f0;
+    --red: #dc3a3a;
+    --red-soft: #fdecec;
+    --amber: #b7791f;
+    --amber-soft: #fff6e0;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 1px 2px rgba(20, 25, 45, .04), 0 8px 24px rgba(20, 25, 45, .06);
+    --shadow-lg: 0 24px 60px rgba(20, 25, 45, .18);
+    --sidebar-w: 248px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    color: var(--text);
+    background: var(--bg);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; }
+  svg { width: 16px; height: 16px; flex: none; }
+  ::selection { background: var(--accent-soft); }
+
+  /* ---------- Layout ---------- */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    position: fixed; inset: 0 auto 0 0; width: var(--sidebar-w);
+    display: flex; flex-direction: column;
+    background: #171c2c;
+    color: #c9cfdf;
+    padding: 22px 16px 18px;
+    z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 22px; }
+  .brand-logo {
+    width: 40px; height: 40px; border-radius: 12px; flex: none;
+    display: grid; place-items: center;
+    background: linear-gradient(140deg, #ff7a1a, #ff4d00);
+    color: #fff; box-shadow: 0 8px 20px rgba(255, 106, 0, .35);
+  }
+  .brand > div { min-width: 0; }
+  .brand-title { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: .2px; white-space: nowrap; }
+  .brand-sub { font-size: 11.5px; color: #8b94ad; margin-top: 1px; white-space: nowrap; }
+  .nav-label { font-size: 11px; letter-spacing: 1.2px; color: #68718a; padding: 8px 12px 6px; text-transform: uppercase; }
+  .nav { display: flex; flex-direction: column; gap: 3px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 12px; border-radius: 11px; border: 0; background: transparent;
+    color: #b9c1d6; font-size: 13.5px; text-align: left; width: 100%;
+    transition: background .15s, color .15s;
+  }
+  .nav-item svg { width: 18px; height: 18px; flex: none; opacity: .9; }
+  .nav-item:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+  .nav-item.active { background: linear-gradient(90deg, rgba(255, 106, 0, .22), rgba(255, 106, 0, .06)); color: #fff; box-shadow: inset 2px 0 0 var(--accent); }
+  .nav-item.active svg { color: var(--accent-2); opacity: 1; }
+  .nav-item .nav-badge { margin-left: auto; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.1); color: #dfe4f2; }
+  .sidebar-foot { margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.07); display: flex; flex-direction: column; gap: 4px; }
+  .side-link { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; color: #9aa3bb; text-decoration: none; background: transparent; border: 0; width: 100%; text-align: left; }
+  .side-link:hover { color: #fff; background: rgba(255,255,255,.06); }
+  .side-link svg { width: 15px; height: 15px; }
+  .main { margin-left: var(--sidebar-w); flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 20px 32px 14px; background: rgba(244, 245, 249, .86); backdrop-filter: blur(10px);
+  }
+  .topbar > .row { flex: 1; min-width: 0; flex-wrap: nowrap; }
+  .topbar > .row > div { min-width: 0; }
+  .topbar h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; }
+  .topbar .sub { margin: 2px 0 0; color: var(--text-2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+  .content { padding: 6px 32px 48px; max-width: 1240px; width: 100%; }
+  .mobile-top { display: none; }
+
+  /* ---------- Buttons / inputs ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600;
+    transition: all .15s; white-space: nowrap;
+  }
+  .btn:hover { border-color: #b9c0d4; background: #fbfcff; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+  .btn svg { width: 15px; height: 15px; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), #ff5300); border-color: transparent; color: #fff; box-shadow: 0 6px 16px rgba(255, 106, 0, .28); }
+  .btn-primary:hover { filter: brightness(1.05); border-color: transparent; background: linear-gradient(135deg, var(--accent), #ff5300); }
+  .btn-danger { color: var(--red); border-color: #f3c6c6; background: #fff; }
+  .btn-danger:hover { background: var(--red-soft); border-color: #eaa8a8; }
+  .btn-ghost { border-color: transparent; background: transparent; color: var(--text-2); }
+  .btn-ghost:hover { background: #eceef6; color: var(--text); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+  .btn-icon { padding: 7px; border-radius: 9px; }
+  .btn-danger-soft { color: var(--red); background: var(--red-soft); border-color: transparent; }
+  .btn-danger-soft:hover { background: #fbdede; border-color: transparent; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+  .field .hint { font-size: 11.5px; color: var(--text-3); font-weight: 400; }
+  .input, select.input {
+    width: 100%; padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--border-strong); background: #fff; outline: none; font-size: 13.5px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 106, 0, .14); }
+  .input::placeholder { color: #a7adc0; }
+
+  /* ---------- Cards ---------- */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 0; }
+  .card-head > div:first-child { flex: 1; min-width: 0; }
+  .card-head > .btn, .card-head > .row, .card-head > .dim { flex: none; }
+  .card-head h2 { margin: 0; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; white-space: nowrap; }
+  .card-head h2 svg { flex: none; width: 18px; height: 18px; }
+  .card-head .desc { font-size: 12px; color: var(--text-2); font-weight: 400; margin-top: 2px; }
+  .dev-head { flex-wrap: wrap; row-gap: 10px; }
+  .dev-head .dev-tools { flex-wrap: nowrap; }
+  .dev-head .dev-tools .input { min-width: 0; flex: 1 1 auto; width: 210px; }
+  @media (max-width: 700px) {
+    .dev-head .dev-tools { flex: 1 1 100%; }
+    .dev-head .dev-tools .input { width: auto; }
+  }
+  .card-body { padding: 16px 20px 20px; }
+  .grid { display: grid; gap: 16px; }
+  .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+
+  /* ---------- Stat cards ---------- */
+  .stat { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
+  .stat .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .stat .stat-label { font-size: 12.5px; color: var(--text-2); font-weight: 600; }
+  .stat .stat-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+  .stat .stat-icon svg { width: 17px; height: 17px; }
+  .stat .stat-value { font-size: 24px; font-weight: 750; letter-spacing: -.3px; line-height: 1.15; }
+  .stat .stat-value small { font-size: 12.5px; font-weight: 600; color: var(--text-3); margin-left: 3px; }
+  .stat .stat-note { font-size: 12px; color: var(--text-3); }
+  .ico-orange { background: var(--accent-soft); color: #e25c00; }
+  .ico-indigo { background: var(--indigo-soft); color: var(--indigo); }
+  .ico-green { background: var(--green-soft); color: var(--green); }
+  .ico-red { background: var(--red-soft); color: var(--red); }
+  .ico-amber { background: var(--amber-soft); color: var(--amber); }
+  .ico-slate { background: #eef0f6; color: #5a6480; }
+
+  /* ---------- Toggle switch ---------- */
+  .switch { position: relative; display: inline-block; width: 44px; height: 25px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch .slider { position: absolute; inset: 0; border-radius: 999px; background: #c9cedd; transition: background .18s; cursor: pointer; }
+  .switch .slider::before { content: ""; position: absolute; width: 19px; height: 19px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: transform .18s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .switch input:checked + .slider { background: var(--green); }
+  .switch input:checked + .slider::before { transform: translateX(19px); }
+  .switch input:disabled + .slider { opacity: .55; cursor: wait; }
+  .switch.switch-accent input:checked + .slider { background: var(--accent); }
+
+  /* ---------- Badges ---------- */
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 650; white-space: nowrap; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8; }
+  .badge-green { background: var(--green-soft); color: var(--green); }
+  .badge-red { background: var(--red-soft); color: var(--red); }
+  .badge-gray { background: #eef0f5; color: #6b7387; }
+  .badge-amber { background: var(--amber-soft); color: var(--amber); }
+  .badge-indigo { background: var(--indigo-soft); color: var(--indigo); }
+  .badge-plain::before { display: none; }
+  .chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 7px; background: #f1f3f8; border: 1px solid #e6e9f1; font-family: var(--mono); font-size: 11.5px; color: #3c4660; margin: 2px 4px 2px 0; }
+  .chip-tcp { background: #eef4ff; border-color: #dbe6ff; color: #2854c5; }
+  .chip-udp { background: #f2efff; border-color: #e3ddff; color: #5b3cc4; }
+  .chip-both { background: #e9f8f2; border-color: #cdeedd; color: #087f58; }
+
+  /* ---------- Tables ---------- */
+  .table-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+  table.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  .tbl th { text-align: left; font-size: 11.5px; font-weight: 650; color: var(--text-3); letter-spacing: .3px; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .tbl td { padding: 12px; border-bottom: 1px solid #eef0f6; vertical-align: middle; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl tbody tr { transition: background .12s; }
+  .tbl tbody tr:hover { background: #fafbfe; }
+  .tbl td.mono, .mono { font-family: var(--mono); font-size: 12px; color: #333c55; }
+  .tbl td.actions { text-align: right; white-space: nowrap; }
+  .tbl td.actions .btn { margin-left: 4px; }
+  .name-cell { display: flex; align-items: center; gap: 9px; min-width: 120px; }
+  .avatar { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; background: #eef0f6; color: #55607a; }
+  .avatar.orange { background: var(--accent-soft); color: #d95d00; }
+  .avatar.green { background: var(--green-soft); color: var(--green); }
+  .avatar.indigo { background: var(--indigo-soft); color: var(--indigo); }
+  .dim { color: var(--text-3); }
+  .empty { padding: 34px 16px; text-align: center; color: var(--text-3); }
+  .empty .empty-ico { width: 46px; height: 46px; border-radius: 14px; background: #f1f3f9; display: grid; place-items: center; margin: 0 auto 10px; color: #98a1b6; }
+  .empty .empty-ico svg { width: 22px; height: 22px; }
+  .empty b { display: block; color: var(--text-2); font-size: 13.5px; margin-bottom: 2px; }
+
+  /* ---------- Misc ---------- */
+  .banner { display: flex; gap: 12px; align-items: flex-start; padding: 13px 16px; border-radius: 13px; font-size: 12.5px; line-height: 1.6; }
+  .banner svg { width: 17px; height: 17px; flex: none; margin-top: 2px; }
+  .banner-warn { background: var(--amber-soft); border: 1px solid #f5dfae; color: #7a5410; }
+  .banner-info { background: #eef4ff; border: 1px solid #dbe6ff; color: #2a4a97; }
+  .banner-danger { background: var(--red-soft); border: 1px solid #f4c9c9; color: #8f2626; }
+  .banner b { font-weight: 700; }
+  .banner code { font-family: var(--mono); font-size: 11.5px; background: rgba(255,255,255,.6); padding: 1px 5px; border-radius: 5px; }
+  .kv { display: grid; grid-template-columns: 118px 1fr; gap: 9px 12px; font-size: 13px; }
+  .kv dt { color: var(--text-3); margin: 0; }
+  .kv dd { margin: 0; word-break: break-all; }
+  .kv dd.mono { font-size: 12px; }
+  .progress { height: 7px; border-radius: 999px; background: #eceef5; overflow: hidden; }
+  .progress > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4f46e5, #7c6cff); transition: width .4s; }
+  .svc-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .svc { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; font-weight: 600; color: var(--text-2); }
+  .svc i { width: 7px; height: 7px; border-radius: 50%; background: #c4cad8; }
+  .svc.ok i { background: var(--green); box-shadow: 0 0 0 3px rgba(15, 157, 107, .14); }
+  .svc.bad i { background: var(--red); }
+  .quick-toggle { display: flex; align-items: center; gap: 12px; }
+  .speed-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+
+  /* ---------- Login ---------- */
+  .login-wrap {
+    min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    background:
+      radial-gradient(900px 520px at 12% 8%, rgba(255, 122, 26, .22), transparent 60%),
+      radial-gradient(760px 520px at 92% 96%, rgba(79, 70, 229, .22), transparent 58%),
+      #12172a;
+  }
+  .login-card { width: 100%; max-width: 400px; background: rgba(255,255,255,.98); border-radius: 22px; padding: 34px 32px 28px; box-shadow: var(--shadow-lg); }
+  .login-logo { width: 54px; height: 54px; border-radius: 16px; background: linear-gradient(140deg, #ff7a1a, #ff4d00); color: #fff; display: grid; place-items: center; box-shadow: 0 10px 26px rgba(255, 106, 0, .35); margin-bottom: 16px; }
+  .login-logo svg { width: 28px; height: 28px; }
+  .login-card h1 { margin: 0 0 4px; font-size: 21px; letter-spacing: .2px; }
+  .login-card p.lead { margin: 0 0 22px; color: var(--text-2); font-size: 13px; }
+  .pwd-wrap { position: relative; }
+  .pwd-wrap .input { padding-right: 42px; }
+  .pwd-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--text-3); padding: 7px; border-radius: 8px; display: grid; place-items: center; }
+  .pwd-eye:hover { color: var(--text); background: #f1f3f8; }
+  .pwd-eye svg { width: 17px; height: 17px; }
+  .login-error { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--red-soft); color: #a02a2a; font-size: 12.5px; }
+  .login-error.show { display: block; }
+  .login-btn { width: 100%; padding: 11px 16px; margin-top: 18px; border-radius: 11px; font-size: 14px; }
+  .login-foot { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-3); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+  /* ---------- Modal & toast ---------- */
+  .modal-mask { position: fixed; inset: 0; background: rgba(15, 20, 35, .5); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 20px; z-index: 50; animation: fade .15s ease; }
+  .modal { width: 100%; max-width: 500px; background: #fff; border-radius: 18px; box-shadow: var(--shadow-lg); animation: pop .18s ease; max-height: 90vh; overflow: auto; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 22px 0; }
+  .modal-head h3 { margin: 0; font-size: 16px; white-space: nowrap; }
+  .modal-body { padding: 16px 22px 4px; display: flex; flex-direction: column; gap: 14px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 9px; padding: 18px 22px 20px; }
+  .modal-close { border: 0; background: #f1f3f8; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--text-2); }
+  .modal-close:hover { background: #e7eaf2; }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 13px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+  .switch-row .sr-title { font-size: 13px; font-weight: 600; }
+  .switch-row .sr-desc { font-size: 11.5px; color: var(--text-3); }
+  .toasts { position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 60; pointer-events: none; }
+  .toast { pointer-events: auto; min-width: 220px; max-width: 380px; padding: 12px 15px; border-radius: 12px; background: #1b2032; color: #fff; font-size: 13px; box-shadow: 0 14px 34px rgba(0,0,0,.28); display: flex; align-items: flex-start; gap: 10px; animation: slidein .22s ease; }
+  .toast svg { width: 17px; height: 17px; flex: none; margin-top: 1px; }
+  .toast.ok svg { color: #5ee3a4; }
+  .toast.err { background: #4b1717; }
+  .toast.err svg { color: #ff8a8a; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+  @keyframes slidein { from { opacity: 0; transform: translateY(8px); } }
+  .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+  .spinner.dark { border-color: #cfd5e4; border-top-color: var(--indigo); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px; color: var(--text-3); font-size: 13px; }
+  pre.diag-out { margin: 0; background: #10162a; color: #d7e0f5; padding: 16px 18px; border-radius: 12px; font-family: var(--mono); font-size: 12px; line-height: 1.65; overflow: auto; max-height: 420px; white-space: pre-wrap; word-break: break-all; min-height: 120px; }
+  .diag-empty { color: #6c7896; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 160px; }
+  .list-enter { animation: fade .2s ease; }
+
+  @media (max-width: 1060px) {
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 820px) {
+    .sidebar { transform: translateX(-100%); transition: transform .22s ease; box-shadow: 0 0 60px rgba(0,0,0,.4); }
+    .sidebar.open { transform: none; }
+    .main { margin-left: 0; }
+    .topbar { padding: 14px 16px 10px; }
+    .content { padding: 4px 14px 40px; }
+    .mobile-top { display: inline-flex; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .topbar h1 { font-size: 18px; }
+    .kv { grid-template-columns: 100px 1fr; }
+  }
+  @media (max-width: 520px) {
+    .grid-4 { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { padding: 14px; }
+    .stat .stat-value { font-size: 20px; }
+    .card-head { padding: 15px 15px 0; }
+    .card-body { padding: 12px 15px 16px; }
+    .topbar .sub { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- tiny helpers ---------------- */
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ic = (name, cls) => ICONS[name] ? `<svg class="${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>` : "";
+
+  const ICONS = {
+    shield: '<path d="M12 3l7.5 3v5.2c0 4.6-3.1 8.6-7.5 9.8-4.4-1.2-7.5-5.2-7.5-9.8V6L12 3z"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z"/>',
+    devices: '<rect x="3" y="5" width="13" height="10" rx="2"/><path d="M7 19h5M9.5 15v4"/><rect x="17" y="9" width="4" height="10" rx="1.2"/>',
+    pulse: '<path d="M3 12h4l2.2-6 4.2 12 2.4-6H21"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.6-4.2L3 9M3 4v5h5M4 13a8 8 0 0 0 14.6 4.2L21 15M21 20v-5h-5"/>',
+    trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.2a1.5 1.5 0 0 0 1.5 1.3h6.4a1.5 1.5 0 0 0 1.5-1.3L18.5 7M10 11v6M14 11v6"/>',
+    edit: '<path d="M4 20h4.2L19.4 8.8a2 2 0 0 0 0-2.8l-1.4-1.4a2 2 0 0 0-2.8 0L4 15.8V20z"/><path d="M13.5 6.5l4 4"/>',
+    external: '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
+    logout: '<path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M15 8l4 4-4 4M19 12H9"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    alert: '<path d="M12 3.5L2.8 19.5h18.4L12 3.5z"/><path d="M12 9.5v4.5M12 17h.01"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2.5"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M3 3l18 18M10.6 6.1A9.7 9.7 0 0 1 12 6c6 0 9.5 6 9.5 6a16.6 16.6 0 0 1-3.2 4M6.3 7.4A16.2 16.2 0 0 0 2.5 12s3.5 6 9.5 6a9.3 9.3 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    router: '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M17 16.5h1.5M12 13V9M8.5 5.5a5 5 0 0 1 7 0M6 3a9 9 0 0 1 12 0"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7 0l2.5-2.5a5 5 0 0 0-7-7L11 5"/>',
+  };
+
+  const NAV = [
+    { id: "overview", label: "总览", icon: "grid", sub: "路由器状态与快捷操作" },
+    { id: "dnat", label: "端口转发", icon: "link", sub: "把外网 IPv6 端口转发到局域网设备的指定端口" },
+    { id: "ipv6", label: "IPv6 防火墙", icon: "shield", sub: "放行指定 IPv6 端口，精准控制外网访问" },
+    { id: "domains", label: "域名重定向", icon: "globe", sub: "把指定域名解析到局域网 IP（dnsmasq address 规则）" },
+    { id: "devices", label: "设备列表", icon: "devices", sub: "在线设备、DHCP 租约与静态绑定" },
+    { id: "diag", label: "网络诊断", icon: "pulse", sub: "Ping / DNS / 路由追踪 / HTTP 探测" },
+  ];
+
+  const state = {
+    view: "overview",
+    authed: null,
+    router: null,
+    overview: null,
+    rules: null,
+    ipv6Master: false,
+    dnat: null,
+    domains: null,
+    devices: null,
+    busy: false,
+    diagKind: "ping6",
+    diagTarget: "",
+    diagPort: "443",
+    diagScheme: "https",
+    diagOut: "",
+    diagRunning: false,
+    deviceFilter: "",
+    ipv6Loaded: false,
+    domainsLoaded: false,
+    devicesLoaded: false,
+    sidebarOpen: false,
+  };
+
+  async function api(action, opts) {
+    opts = opts || {};
+    const init = { method: opts.method || "GET", credentials: "same-origin", headers: {} };
+    if (opts.body) {
+      init.method = "POST";
+      init.headers["Content-Type"] = "application/json";
+      init.headers["X-Requested-With"] = "XMLHttpRequest";
+      init.body = JSON.stringify(opts.body);
+    }
+    const res = await fetch("api.lua?a=" + encodeURIComponent(action), init);
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = { ok: false, error: "响应解析失败 (" + res.status + ")" }; }
+    if (res.status === 401 && action !== "login" && action !== "session") {
+      state.authed = false;
+      render();
+      throw new Error(data.error || "未登录");
+    }
+    if (!res.ok || !data.ok) throw new Error(data.error || ("请求失败 (" + res.status + ")"));
+    return data;
+  }
+
+  /* ---------------- toast ---------------- */
+  function toast(msg, kind) {
+    const el = document.createElement("div");
+    el.className = "toast " + (kind || "ok");
+    el.innerHTML = ic(kind === "err" ? "alert" : "check") + "<span>" + esc(msg) + "</span>";
+    $("#toasts").appendChild(el);
+    setTimeout(() => { el.style.transition = "opacity .25s, transform .25s"; el.style.opacity = "0"; el.style.transform = "translateY(6px)"; setTimeout(() => el.remove(), 280); }, 3600);
+  }
+
+  /* ---------------- formatting ---------------- */
+  function fmtUptime(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+    if (d > 0) return d + " 天 " + h + " 小时";
+    if (h > 0) return h + " 小时 " + m + " 分";
+    return m + " 分钟";
+  }
+  function fmtRemain(sec) {
+    if (!sec || sec <= 0) return "已过期";
+    if (sec < 3600) return Math.max(1, Math.floor(sec / 60)) + " 分钟";
+    if (sec < 86400) return (sec / 3600).toFixed(1) + " 小时";
+    return (sec / 86400).toFixed(1) + " 天";
+  }
+  function fmtMB(kb) { return (kb / 1024).toFixed(0) + " MB"; }
+  function kvRow(k, v, mono) {
+    return `<dt>${esc(k)}</dt><dd class="${mono ? "mono" : ""}">${v}</dd>`;
+  }
+
+  /* ---------------- render root ---------------- */
+  function renderLogin() {
+    $("#app").innerHTML = `
+      <div class="login-wrap">
+        <div class="login-card">
+          <div class="login-logo">${ic("router")}</div>
+          <h1>路由器增强面板</h1>
+          <p class="lead">为 ${esc(state.router || "小米 / 红米路由器")} 补充原厂固件缺少的功能：IPv6 端口放行、域名重定向、网络诊断等。</p>
+          <form id="loginForm" autocomplete="on">
+            <div class="field">
+              <label for="pwd">管理员密码</label>
+              <div class="pwd-wrap">
+                <input id="pwd" name="password" class="input" type="password" placeholder="请输入路由器管理密码" autocomplete="current-password" autofocus>
+                <button type="button" class="pwd-eye" id="pwdEye" aria-label="显示或隐藏密码">${ic("eye")}</button>
+              </div>
+            </div>
+            <div class="login-error" id="loginErr"></div>
+            <button class="btn btn-primary login-btn" type="submit" id="loginBtn"><span>登录面板</span></button>
+          </form>
+          <div class="login-foot">
+            <span>${ic("lock")} 会话仅保存在路由器内存中</span>
+            <a href="http://192.168.31.1/" target="_blank" rel="noopener">原厂后台 ↗</a>
+          </div>
+        </div>
+      </div>`;
+    const form = $("#loginForm"), err = $("#loginErr"), btn = $("#loginBtn"), pwd = $("#pwd");
+    $("#pwdEye").onclick = () => {
+      const showing = pwd.type === "text";
+      pwd.type = showing ? "password" : "text";
+      $("#pwdEye").innerHTML = ic(showing ? "eye" : "eyeOff");
+    };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      err.classList.remove("show");
+      const val = pwd.value;
+      if (!val) { err.textContent = "请输入密码"; err.classList.add("show"); return; }
+      btn.disabled = true;
+      const old = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner"></span><span>验证中…</span>';
+      try {
+        await api("login", { body: { password: val } });
+        state.authed = true;
+        pwd.value = "";
+        await loadAll();
+        render();
+      } catch (ex) {
+        err.textContent = ex.message || "登录失败";
+        err.classList.add("show");
+        btn.disabled = false; btn.innerHTML = old;
+      }
+    };
+  }
+
+  function renderShell() {
+    const navHtml = NAV.map((n) => `<button class="nav-item ${state.view === n.id ? "active" : ""}" data-nav="${n.id}">
+        ${ic(n.icon)}<span>${n.label}</span>
+        ${n.id === "ipv6" && state.rules ? `<span class="nav-badge">${state.rules.length}</span>` : ""}
+        ${n.id === "dnat" && state.dnat && Array.isArray(state.dnat.rules) && state.dnat.rules.length ? `<span class="nav-badge">${state.dnat.rules.length}</span>` : ""}
+        ${n.id === "domains" && state.domains ? `<span class="nav-badge">${state.domains.length}</span>` : ""}
+      </button>`).join("");
+    const meta = NAV.find((n) => n.id === state.view) || NAV[0];
+    $("#app").innerHTML = `
+      <div class="app">
+        <aside class="sidebar ${state.sidebarOpen ? "open" : ""}" id="sidebar">
+          <div class="brand">
+            <div class="brand-logo">${ic("router")}</div>
+            <div><div class="brand-title">路由器增强面板</div><div class="brand-sub">${esc(state.router || "XiaoQiang")} · 原厂固件扩展</div></div>
+          </div>
+          <div class="nav-label">管理</div>
+          <nav class="nav">${navHtml}</nav>
+          <div class="sidebar-foot">
+            <a class="side-link" href="http://192.168.31.1/" target="_blank" rel="noopener">${ic("external")}<span>原厂管理后台</span></a>
+            <button class="side-link" id="logoutBtn">${ic("logout")}<span>退出登录</span></button>
+          </div>
+        </aside>
+        <div class="main">
+          <header class="topbar">
+            <div class="row" style="gap:12px;align-items:center">
+              <button class="btn btn-icon btn-ghost mobile-top" id="menuBtn" aria-label="菜单">${ic("menu")}</button>
+              <div><h1 id="pageTitle">${esc(meta.label)}</h1><p class="sub" id="pageSub">${esc(meta.sub)}</p></div>
+            </div>
+            <div class="topbar-actions">
+              <button class="btn btn-ghost" id="refreshBtn" title="刷新当前页面">${ic("refresh")}<span>刷新</span></button>
+              <button class="btn btn-primary" id="quickIpv6Btn">${ic("shield")}<span>IPv6 防火墙</span></button>
+            </div>
+          </header>
+          <main class="content" id="view"></main>
+        </div>
+      </div>`;
+    $$("[data-nav]").forEach((b) => { b.onclick = () => { state.view = b.dataset.nav; state.sidebarOpen = false; render(); onEnterView(); }; });
+    $("#logoutBtn").onclick = async () => { try { await api("logout", { method: "POST", body: {} }); } catch (e) {} state.authed = false; state.view = "overview"; state.rules = null; state.domains = null; state.devices = null; render(); };
+    $("#refreshBtn").onclick = () => { onEnterView(true); };
+    $("#quickIpv6Btn").onclick = () => { state.view = "ipv6"; state.sidebarOpen = false; render(); onEnterView(); };
+    $("#menuBtn").onclick = () => { state.sidebarOpen = !state.sidebarOpen; $("#sidebar").classList.toggle("open", state.sidebarOpen); };
+  }
+
+  function render() {
+    if (state.authed === null) {
+      $("#app").innerHTML = `<div class="login-wrap"><div class="loading" style="color:#c9cfdf"><span class="spinner"></span><span>连接路由器…</span></div></div>`;
+      return;
+    }
+    if (!state.authed) { document.title = "登录 · 路由器增强面板"; renderLogin(); return; }
+    renderShell();
+    const v = $("#view");
+    if (state.view === "overview") renderOverview(v);
+    else if (state.view === "dnat") renderDnat(v);
+    else if (state.view === "ipv6") renderIpv6(v);
+    else if (state.view === "domains") renderDomains(v);
+    else if (state.view === "devices") renderDevices(v);
+    else if (state.view === "diag") renderDiag(v);
+  }
+
+  /* ---------------- data loading ---------------- */
+  async function loadAll() {
+    const [o, r, d, dev, dn] = await Promise.all([
+      api("overview").then((x) => x.overview),
+      api("ipv6/list").then((x) => ({ enabled: x.enabled, rules: x.rules })),
+      api("domains/list").then((x) => x.entries),
+      api("devices/list").then((x) => x.devices),
+      api("dnat/list").then((x) => x.state),
+    ]);
+    state.overview = o;
+    state.ipv6Master = r.enabled;
+    state.rules = Array.isArray(r.rules) ? r.rules : [];
+    state.domains = Array.isArray(d) ? d : [];
+    state.devices = Array.isArray(dev) ? dev : [];
+    state.dnat = dn || { rules: [] };
+    state.ipv6Loaded = state.domainsLoaded = state.devicesLoaded = true;
+  }
+
+  async function onEnterView(force) {
+    try {
+      if (state.view === "overview") {
+        const o = await api("overview");
+        state.overview = o.overview;
+        render();
+        scheduleOverviewRefresh();
+      } else if (state.view === "dnat") {
+        const r = await api("dnat/list");
+        state.dnat = r.state || { rules: [] };
+        render();
+      } else if (state.view === "ipv6") {
+        const r = await api("ipv6/list");
+        state.ipv6Master = r.enabled; state.rules = Array.isArray(r.rules) ? r.rules : [];
+        render();
+      } else if (state.view === "domains") {
+        if (force || !state.domainsLoaded) { const d = await api("domains/list"); state.domains = Array.isArray(d.entries) ? d.entries : []; }
+        state.domainsLoaded = true;
+        render();
+      } else if (state.view === "devices") {
+        const dev = await api("devices/list");
+        state.devices = Array.isArray(dev.devices) ? dev.devices : [];
+        render();
+      } else if (state.view === "diag") {
+        render();
+      }
+    } catch (e) { if (e.message && !/未登录/.test(e.message)) toast(e.message, "err"); }
+  }
+  let overviewTimer = null;
+  function scheduleOverviewRefresh() {
+    if (overviewTimer) clearTimeout(overviewTimer);
+    overviewTimer = setTimeout(async () => {
+      if (state.view === "overview" && state.authed) {
+        try { const o = await api("overview"); state.overview = o.overview; updateOverviewLive(); } catch (e) {}
+        scheduleOverviewRefresh();
+      }
+    }, 8000);
+  }
+  function updateOverviewLive() {
+    if (state.view !== "overview" || !state.overview) return;
+    const o = state.overview;
+    const el = (id) => $("#" + id);
+    if (el("ovUptime")) el("ovUptime").textContent = fmtUptime(o.uptime);
+    if (el("ovLeases")) el("ovLeases").textContent = o.leases_count;
+    if (el("ovDomains")) el("ovDomains").textContent = o.domains_count;
+    if (el("ovRules")) el("ovRules").textContent = o.ipv6_rules_count;
+  }
+
+  /* =====================================================================
+     OVERVIEW
+     ===================================================================== */
+  function renderOverview(root) {
+    const o = state.overview;
+    if (!o) { root.innerHTML = `<div class="loading"><span class="spinner dark"></span>加载中…</div>`; return; }
+    if (!Array.isArray(state.devices)) state.devices = [];
+    if (!Array.isArray(state.domains)) state.domains = [];
+    if (!Array.isArray(state.rules)) state.rules = [];
+    const fwOn = o.ipv6_firewall;
+    const memPct = o.memory.total_kb ? Math.round((1 - o.memory.available_kb / o.memory.total_kb) * 100) : 0;
+    const svc = Object.entries(o.services || {}).map(([k, up]) => `<span class="svc ${up ? "ok" : "bad"}"><i></i>${esc(k)}</span>`).join("");
+    root.innerHTML = `
+      <div class="stack list-enter">
+        <div class="grid grid-4">
+          <div class="card stat">
+            <div class="stat-top"><span class="stat-label">IPv6 防火墙</span><span class="stat-icon ${fwOn ? "ico-green" : "ico-red"}">${ic("shield")}</span></div>
+            <div class="stat-value" style="font-size:19px;${fwOn ? "color:var(--green)" : "color:var(--red)"}">${fwOn ? "已开启 · 拦截入站" : "已关闭 · 完全放行"}</div>
+            <div class="quick-toggle">
+              <span class="stat-note">${fwOn ? `已配置 ${o.ipv6_rules_count} 条放行规则` : "所有 IPv6 设备端口暴露于公网，建议开启"}</span>
+              <label class="switch switch-accent" title="切换 IPv6 防火墙">
+                <input type="checkbox" id="ovFwSwitch" ${fwOn ? "checked" : ""}>
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <div class="card stat">
+            <div class="stat-top"><span class="stat-label">已保存的放行规则</span><span class="stat-icon ico-indigo">${ic("link")}</span></div>
+            <div class="stat-value"><span id="ovRules">${o.ipv6_rules_count}</span><small>条</small></div>
+            <div class="stat-note">开启防火墙时按端口放行外网访问</div>
+          </div>
+          <div class="card stat">
+            <div class="stat-top"><span class="stat-label">域名重定向</span><span class="stat-icon ico-orange">${ic("globe")}</span></div>
+            <div class="stat-value"><span id="ovDomains">${o.domains_count}</span><small>条</small></div>
+            <div class="stat-note">由路由器 dnsmasq 直接应答</div>
+          </div>
+          <div class="card stat">
+            <div class="stat-top"><span class="stat-label">DHCP 租约设备</span><span class="stat-icon ico-slate">${ic("devices")}</span></div>
+            <div class="stat-value"><span id="ovLeases">${o.leases_count}</span><small>台</small></div>
+            <div class="stat-note">在线 ${(state.devices || []).filter((d) => d.online).length} 台 · 静态绑定 ${(state.devices || []).filter((d) => d.static).length} 条</div>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h2>${ic("router")}路由器信息</h2></div>
+            <div class="card-body">
+              <dl class="kv">
+                ${kvRow("型号 / 主机名", esc(o.model) + " · " + esc(o.hostname))}
+                ${kvRow("系统版本", esc((o.version.rom || "—") + " " + (o.version.channel || "")))}
+                ${kvRow("内核 / 运行时间", esc(o.kernel) + " · " + `<span id="ovUptime">${fmtUptime(o.uptime)}</span>`)}
+                ${kvRow("运行负载", o.load.map((x) => x.toFixed(2)).join(" / "))}
+                ${kvRow("内存占用", `<div class="row" style="gap:10px"><div class="progress grow" style="min-width:120px"><i style="width:${memPct}%"></i></div><span class="dim">${memPct}% · 可用 ${fmtMB(o.memory.available_kb)} / ${fmtMB(o.memory.total_kb)}</span></div>`)}
+              </dl>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>${ic("globe")}网络地址</h2></div>
+            <div class="card-body">
+              <dl class="kv">
+                ${kvRow("WAN IPv4", o.wan_ipv4 ? `<span class="mono">${esc(o.wan_ipv4)}</span> <span class="dim">(${esc(o.wan_ipv4_iface)} · ${esc(o.wan_proto)})</span>` : '<span class="dim">未获取</span>')}
+                ${kvRow("WAN IPv6", o.wan_ipv6 ? `<span class="mono">${esc(o.wan_ipv6)}</span>` : '<span class="dim">未获取</span>')}
+                ${kvRow("LAN IPv4", `<span class="mono">${esc(o.lan_ipv4 || "—")}</span>`) }
+                ${kvRow("LAN IPv6", o.lan_ipv6 ? `<span class="mono">${esc(o.lan_ipv6)}</span>` : '<span class="dim">未启用</span>')}
+                ${kvRow("上游 DNS", o.dns_upstream.length ? o.dns_upstream.map((x) => `<span class="chip">${esc(x)}</span>`).join("") : '<span class="dim">—</span>')}
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h2>${ic("shield")}IPv6 防护</h2><div class="row" style="gap:6px"><button class="btn btn-sm" id="ovGoDnat">端口转发 →</button><button class="btn btn-sm" id="ovGoIpv6">管理规则 →</button></div></div>
+            <div class="card-body">
+              ${fwOn
+                ? `<div class="banner banner-info">${ic("info")}<div><b>防火墙已开启</b>：来自 WAN 的 IPv6 入站流量默认被拒绝，仅放行你添加的端口。当前已保存 <b>${o.ipv6_rules_count}</b> 条规则。</div></div>`
+                : `<div class="banner banner-danger">${ic("alert")}<div><b>防火墙已关闭</b>：LAN 下所有设备的全部 IPv6 端口都会暴露到公网。建议开启并只放行需要的端口。</div></div>`}
+              <div style="margin-top:14px" class="svc-list">${svc}</div>
+              <div style="margin-top:12px" class="row">
+                <span class="badge ${o.ssh_enabled ? "badge-green" : "badge-gray"}">SSH ${o.ssh_enabled ? "运行中" : "未运行"}</span>
+                <span class="badge ${o.telnet_enabled ? "badge-amber" : "badge-gray"}">Telnet ${o.telnet_enabled ? "运行中" : "未运行"}</span>
+                <span class="badge ${o.ipv6_mode !== "off" ? "badge-indigo" : "badge-gray"}">IPv6 ${esc(o.ipv6_mode || "off")}</span>
+                <span class="badge ${(o.dnat && o.dnat.active) ? "badge-green" : "badge-gray"}">端口转发 ${o.dnat ? o.dnat.active : 0} 条生效</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>${ic("globe")}域名重定向</h2><button class="btn btn-sm" id="ovGoDomains">管理域名 →</button></div>
+            <div class="card-body">
+              <div class="banner banner-info">${ic("info")}<div>把域名解析到局域网 IP，由路由器 dnsmasq 直接应答，无需在每台设备上改 hosts。</div></div>
+              <div style="margin-top:14px" class="stack" id="ovDomainPreview"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>${ic("refresh")}快速维护</h2></div>
+          <div class="card-body row" style="gap:12px">
+            <button class="btn" id="ovRestartDns">${ic("refresh")}<span>重启 dnsmasq</span></button>
+            <button class="btn" id="ovReloadFw">${ic("shield")}<span>重载防火墙</span></button>
+            <span class="dim" style="font-size:12px">保存规则时会自动执行；点击可手动重启对应服务。</span>
+          </div>
+        </div>
+      </div>`;
+
+    // quick ipv6 switch from overview
+    const sw = $("#ovFwSwitch");
+    sw.onchange = async () => {
+      const want = sw.checked;
+      sw.disabled = true;
+      if (!want) {
+        const ok = await confirmDialog("关闭 IPv6 防火墙？", "关闭后，局域网内所有设备的全部 IPv6 端口都会暴露到公网（完全放行）。确定要关闭吗？", "确认关闭", "danger");
+        if (!ok) { sw.checked = true; sw.disabled = false; return; }
+      }
+      try {
+        const res = await api("ipv6/master", { body: { enable: want } });
+        state.ipv6Master = res.enabled;
+        toast(want ? "IPv6 防火墙已开启" : "IPv6 防火墙已关闭");
+        await onEnterView();
+      } catch (e) { toast(e.message, "err"); sw.checked = !want; sw.disabled = false; }
+    };
+    $("#ovGoIpv6").onclick = () => { state.view = "ipv6"; render(); onEnterView(); };
+    $("#ovGoDnat").onclick = () => { state.view = "dnat"; render(); onEnterView(); };
+    $("#ovGoDomains").onclick = () => { state.view = "domains"; render(); onEnterView(); };
+    $("#ovRestartDns").onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try { await api("maint/restart_dnsmasq", { body: {} }); toast("dnsmasq 已重启"); } catch (err) { toast(err.message, "err"); }
+      b.disabled = false;
+    };
+    $("#ovReloadFw").onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try { await api("maint/reload_firewall", { body: {} }); toast("防火墙规则已重载"); } catch (err) { toast(err.message, "err"); }
+      b.disabled = false;
+    };
+    // domain preview
+    const pv = state.domains && state.domains.length ? state.domains.slice(0, 4).map((d) => `<div class="row" style="justify-content:space-between;padding:8px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)"><span class="mono">${esc(d.domain)}</span><span class="dim">→</span><span class="chip">${esc(d.ip)}</span></div>`).join("") : `<div class="empty" style="padding:14px"><b>还没有域名重定向</b>例如将 nas.example.com 指向 NAS 的内网地址。</div>`;
+    $("#ovDomainPreview").innerHTML = pv;
+    scheduleOverviewRefresh();
+  }
+
+  /* =====================================================================
+     IPv6 DNAT PORT FORWARDING
+     ===================================================================== */
+  function renderDnat(root) {
+    if (state.dnat === null) { root.innerHTML = `<div class="loading"><span class="spinner dark"></span>加载端口转发…</div>`; return; }
+    const st = state.dnat || { rules: [] };
+    const rules = Array.isArray(st.rules) ? st.rules : [];
+    const rows = rules.map((r) => {
+      const protoCls = r.proto === "tcp" ? "chip-tcp" : r.proto === "udp" ? "chip-udp" : "chip-both";
+      const extPorts = String(r.ports || "").split(/\s+/).filter(Boolean).map((p) => `<span class="chip">${esc(p)}</span>`).join("");
+      const internal = r.target_port ? (r.target_port.startsWith(":") ? r.target_port : ":" + r.target_port) : '<span class="dim">同外网端口</span>';
+      const target = r.target_mode === "ipv6" ? (r.target_ipv6 || '<span class="dim">—</span>') : (r.suffix || '<span class="dim">自动识别</span>');
+      const live = r.enabled && r.target6;
+      return `<tr data-id="${esc(r.id)}">
+        <td><div class="name-cell"><span class="avatar ${live ? "indigo" : ""}">${ic("link")}</span><div><div style="font-weight:650">${esc(r.name || "未命名规则")}</div><div class="dim" style="font-size:11.5px">${r.target_mac ? "设备 MAC " + esc(r.target_mac) : "按 IPv6 地址"}</div></div></div></td>
+        <td><span class="chip">${esc(st.wan6 || "WAN IPv6")}</span></td>
+        <td>${extPorts || '<span class="dim">—</span>'}</td>
+        <td><span class="chip ${protoCls}">${r.proto === "both" ? "TCP + UDP" : String(r.proto).toUpperCase()}</span></td>
+        <td class="mono" style="font-size:12px">${r.target6 ? esc(r.target6) : '<span class="dim">' + esc(r.note || "未解析") + '</span>'}${r.target_port ? `<div class="dim" style="font-size:11.5px">目标端口 ${esc(r.target_port)}</div>` : ""}</td>
+        <td><label class="switch"><input type="checkbox" class="dnat-toggle" ${r.enabled ? "checked" : ""}><span class="slider"></span></label></td>
+        <td class="actions">
+          <button class="btn btn-sm btn-ghost dnat-edit" title="编辑">${ic("edit")}</button>
+          <button class="btn btn-sm btn-danger-soft dnat-del" title="删除">${ic("trash")}</button>
+        </td>
+      </tr>`;
+    }).join("");
+    const active = rules.filter((r) => r.enabled && r.target6).length;
+    root.innerHTML = `
+      <div class="stack list-enter">
+        <div class="card">
+          <div class="card-head">
+            <div><h2>${ic("link")}IPv6 端口转发</h2><div class="desc">把公网 IPv6 的端口映射到局域网设备的 IPv6 地址；目标地址会随 LAN 前缀自动跟随</div></div>
+            <div class="row"><button class="btn btn-primary btn-sm" id="addDnatBtn">${ic("plus")}<span>新增转发</span></button></div>
+          </div>
+          <div class="card-body">
+            <div class="switch-row" style="margin-bottom:14px">
+              <div style="flex:1;min-width:220px">
+                <div class="sr-title">兼容硬件加速（中继模式）</div>
+                <div class="sr-desc">开启后，端口流量由路由器上的用户态中继转发给目标设备，IPv6 硬件加速可保持开启；关闭则为直接 DNAT（为兼容转发会自动关闭 IPv6 硬件加速）。切换后立即生效。</div>
+              </div>
+              <label class="switch switch-accent" title="兼容硬件加速（中继模式）">
+                <input type="checkbox" id="relayModeSwitch" ${st.mode === "relay" ? "checked" : ""}>
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="row" style="gap:18px;margin-bottom:14px">
+              <div><span class="dim" style="font-size:12px">当前 WAN IPv6</span><div class="mono" style="font-size:13px">${esc(st.wan6 || "—")}</div></div>
+              <div><span class="dim" style="font-size:12px">当前 LAN 前缀</span><div class="mono" style="font-size:13px">${esc(st.lan_prefix || "—")}</div></div>
+              <div><span class="dim" style="font-size:12px">生效规则</span><div><span class="badge ${active ? "badge-green" : "badge-gray"}">${active} / ${rules.length} 条生效</span></div></div>
+              <div><span class="dim" style="font-size:12px">IPv6 硬件加速</span><div><span class="badge ${st.hnat_ipv6_offload ? "badge-green" : "badge-amber"}">${st.hnat_ipv6_offload ? "开启" : "已关闭（DNAT 兼容）"}</span></div></div>
+              <div><span class="dim" style="font-size:12px">转发方式</span><div><span class="badge badge-indigo">${st.mode === "relay" ? "中继模式" : "直接 DNAT"}</span></div></div>
+              <div><span class="dim" style="font-size:12px">中继进程</span><div><span class="badge ${st.relay_running ? "badge-green" : "badge-gray"}">${st.relay_running ? "运行中" : "未运行"}</span></div></div>
+              <div style="margin-left:auto"><button class="btn btn-sm" id="dnatApply">${ic("refresh")}<span>立即同步</span></button></div>
+            </div>
+            <div class="banner banner-info">${ic("info")}<div><b>工作原理：</b>${st.mode === "relay"
+              ? "中继模式下，路由器用 ip6tables 把访问 <code>WAN IPv6:外网端口</code> 的流量重定向到本机中继进程，由中继转发到目标设备的 IPv6 地址和端口；连接在本机终结，因此 IPv6 硬件加速可以保持开启（只有被转发的端口走 CPU）。"
+              : "直接 DNAT 模式下，路由器在 ip6tables nat 表把访问 <code>WAN IPv6:外网端口</code> 的流量直接 DNAT 到目标设备的 IPv6 地址。该模式与 IPv6 硬件加速（HNAT）冲突，有规则时会自动关闭 IPv6 硬件加速。"}
+              设备地址使用 DHCPv6 稳定后缀（如 <code>:70f</code>），当前缀变化时自动重新解析；<b>还需在“IPv6 防火墙”里放行对应端口</b>（总开关开启时）。</div></div>
+            ${active > 0 && st.hnat_ipv6_offload && st.mode !== "relay" ? `<div class="banner banner-warn" style="margin-top:12px">${ic("alert")}<div><b>检测到 IPv6 硬件加速（HNAT）处于开启状态，但当前是直接 DNAT 模式。</b>硬件加速会绕过反向 NAT，导致外网连接只握手不传数据。点击“立即同步”会关闭 IPv6 硬件加速；或打开上方的“兼容硬件加速（中继模式）”。</div></div>` : ""}
+            ${st.mode === "relay" && active > 0 && !st.relay_running ? `<div class="banner banner-warn" style="margin-top:12px">${ic("alert")}<div><b>中继进程未运行。</b>点击“立即同步”重新启动。</div></div>` : ""}
+            <div class="table-wrap" style="margin-top:16px">
+              <table class="tbl">
+                <thead><tr><th>名称</th><th>WAN 地址</th><th>外网端口</th><th>协议</th><th>转发到</th><th>启用</th><th style="text-align:right">操作</th></tr></thead>
+                <tbody>
+                  ${rows || `<tr><td colspan="7"><div class="empty"><div class="empty-ico">${ic("link")}</div><b>还没有端口转发规则</b>点击“新增转发”把外网端口映射到局域网设备</div></td></tr>`}
+                </tbody>
+              </table>
+            </div>
+            <div class="banner banner-info" style="margin-top:16px">${ic("info")}<div><b>用法：</b>例如把外网 <code>1111</code> 转发到 NAS 的 <code>::70f</code> 上 <code>1111</code> 端口的 Lucky 反向代理。外网访问 <code>https://你的域名:1111</code> 时，DNS 需指向路由器 WAN IPv6（DDNS）；目标设备前缀跟随由 cron 每分钟检查 + 防火墙重载时自动同步。</div></div>
+          </div>
+        </div>
+      </div>`;
+
+    $("#addDnatBtn").onclick = () => openDnatDialog(null);
+    $("#relayModeSwitch").onchange = async (e) => {
+      const cb = e.currentTarget; cb.disabled = true;
+      const mode = cb.checked ? "relay" : "dnat";
+      try {
+        const res = await api("dnat/mode", { body: { mode } });
+        state.dnat = res.state;
+        toast(mode === "relay" ? "已切换到中继模式（IPv6 硬件加速保持开启）" : "已切换到直接 DNAT 模式");
+        await onEnterView();
+      } catch (ex) { toast(ex.message, "err"); cb.checked = !cb.checked; cb.disabled = false; }
+    };
+    $("#dnatApply").onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try { const res = await api("dnat/apply", { body: {} }); state.dnat = res.state; toast("端口转发规则已同步"); await onEnterView(); }
+      catch (ex) { toast(ex.message, "err"); b.disabled = false; }
+    };
+    $$(".dnat-edit").forEach((b) => { b.onclick = () => { const r = rules.find((x) => x.id === b.closest("tr").dataset.id); openDnatDialog(r); }; });
+    $$(".dnat-del").forEach((b) => { b.onclick = async () => {
+      const id = b.closest("tr").dataset.id; const rule = rules.find((x) => x.id === id);
+      const ok = await confirmDialog("删除端口转发", `确定删除规则“${rule ? rule.name : id}”吗？`, "删除", "danger");
+      if (!ok) return;
+      try { const res = await api("dnat/delete", { body: { id } }); state.dnat = res.state; toast("规则已删除"); await onEnterView(); } catch (e) { toast(e.message, "err"); }
+    }; });
+    $$(".dnat-toggle").forEach((cb) => { cb.onchange = async () => {
+      const id = cb.closest("tr").dataset.id; cb.disabled = true;
+      try { const res = await api("dnat/toggle", { body: { id, enabled: cb.checked } }); state.dnat = res.state; toast(cb.checked ? "转发已启用" : "转发已停用"); await onEnterView(); }
+      catch (e) { toast(e.message, "err"); cb.checked = !cb.checked; cb.disabled = false; }
+    }; });
+  }
+
+  function openDnatDialog(rule) {
+    const isEdit = !!rule;
+    const macBase = rule ? rule.target_mac : "";
+    const suffixVal = rule ? rule.suffix : "";
+    const modeVal = rule ? (rule.target_mode || "suffix") : "suffix";
+    const devOptions = (Array.isArray(state.devices) ? state.devices : [])
+      .filter((d) => d.mac).sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+      .map((d) => `<option value="${esc(d.mac)}">${esc((d.name || d.ip || d.mac))} · ${esc(d.ip || "")} · ${esc(d.mac)}</option>`).join("");
+    const mask = document.createElement("div");
+    mask.className = "modal-mask";
+    mask.innerHTML = `
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-head"><h3>${isEdit ? "编辑 IPv6 端口转发" : "新增 IPv6 端口转发"}</h3><button class="modal-close" id="mClose">✕</button></div>
+        <form id="dnatForm">
+          <div class="modal-body">
+            <div class="field"><label>规则名称</label><input class="input" name="name" maxlength="60" placeholder="例如：hass（Home Assistant）" value="${esc(rule ? rule.name : "")}" required></div>
+            <div class="row" style="gap:12px">
+              <div class="field" style="flex:1;min-width:120px"><label>外网端口 <span class="hint">单个/多个/范围</span></label><input class="input mono" name="ports" placeholder="1111" value="${esc(rule ? rule.ports : "")}" required></div>
+              <div class="field" style="flex:1;min-width:120px"><label>内网端口 <span class="hint">留空=同外网端口</span></label><input class="input mono" name="target_port" placeholder="1111" value="${esc(rule ? rule.target_port : "")}"></div>
+              <div class="field" style="width:130px"><label>协议</label><select class="input" name="proto"><option value="tcp" ${!rule || rule.proto === "tcp" ? "selected" : ""}>TCP</option><option value="udp" ${rule && rule.proto === "udp" ? "selected" : ""}>UDP</option><option value="both" ${rule && rule.proto === "both" ? "selected" : ""}>TCP + UDP</option></select></div>
+            </div>
+            <div class="field"><label>目标设备 <span class="hint">从设备列表选择，自动带出 MAC 并识别 IPv6 后缀</span></label>
+              <select class="input" name="target_mac"><option value="">— 手动填写 MAC / 后缀 —</option>${devOptions.replace(`value="${esc(macBase)}"`, `value="${esc(macBase)}" selected`)}</select>
+            </div>
+            <div class="row" style="gap:12px">
+              <div class="field" style="flex:1;min-width:160px"><label>目标设备 MAC <span class="hint">用于确定 IPv6 后缀</span></label><input class="input mono" name="target_mac_manual" placeholder="例如 aa:bb:cc:dd:ee:7e" value="${esc(macBase)}"></div>
+              <div class="field" style="flex:1;min-width:160px"><label>IPv6 后缀 <span class="hint">留空自动识别，如 :70f</span></label><input class="input mono" name="suffix" placeholder=":70f" value="${esc(suffixVal)}"></div>
+            </div>
+            <div class="field"><label>目标模式</label><select class="input" name="target_mode"><option value="suffix" ${modeVal === "suffix" ? "selected" : ""}>跟随 LAN 前缀 + 稳定后缀（推荐，前缀变化自动更新）</option><option value="ipv6" ${modeVal === "ipv6" ? "selected" : ""}>固定 IPv6 地址</option></select></div>
+            <div class="field" id="fixedIpv6Field" style="${modeVal === "ipv6" ? "" : "display:none"}"><label>固定目标 IPv6 地址 <span class="hint">也可以用 :后缀 表示当前前缀</span></label><input class="input mono" name="target_ipv6" placeholder="2001:db8:1:2::70f 或 :70f" value="${esc(rule ? rule.target_ipv6 : "")}"></div>
+            <div class="switch-row"><div><div class="sr-title">立即启用</div><div class="sr-desc">关闭则保存规则但不安装 DNAT</div></div><label class="switch"><input type="checkbox" name="enabled" ${!rule || rule.enabled ? "checked" : ""}><span class="slider"></span></label></div>
+            <div class="field-error login-error" id="dnatErr"></div>
+          </div>
+          <div class="modal-foot"><button type="button" class="btn" id="mCancel">取消</button><button type="submit" class="btn btn-primary" id="mSave">${isEdit ? "保存修改" : "添加并生效"}</button></div>
+        </form>
+      </div>`;
+    document.body.appendChild(mask);
+    const close = () => mask.remove();
+    mask.onclick = (e) => { if (e.target === mask) close(); };
+    $("#mClose").onclick = close; $("#mCancel").onclick = close;
+    const sel = mask.querySelector('select[name="target_mac"]');
+    const man = mask.querySelector('input[name="target_mac_manual"]');
+    sel.onchange = () => { if (sel.value) man.value = sel.value; };
+    man.oninput = () => { const v = man.value.toLowerCase(); for (const o of sel.options) { if (o.value.toLowerCase() === v) { sel.value = o.value; break; } } if (!v) sel.value = ""; };
+    const modeSel = mask.querySelector('select[name="target_mode"]');
+    const fixedField = mask.querySelector("#fixedIpv6Field");
+    modeSel.onchange = () => { fixedField.style.display = modeSel.value === "ipv6" ? "" : "none"; };
+    $("#dnatForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const errEl = $("#dnatErr"); errEl.classList.remove("show");
+      const name = String(fd.get("name") || "").trim();
+      const ports = String(fd.get("ports") || "").trim();
+      const mac = String(fd.get("target_mac_manual") || "").trim().toLowerCase();
+      const suffix = String(fd.get("suffix") || "").trim();
+      const mode = String(fd.get("target_mode") || "suffix");
+      if (!name) { errEl.textContent = "请填写规则名称"; errEl.classList.add("show"); return; }
+      if (!ports) { errEl.textContent = "请填写外网端口"; errEl.classList.add("show"); return; }
+      if (mode === "suffix" && !mac && !suffix) { errEl.textContent = "请选择目标设备，或填写 MAC / IPv6 后缀"; errEl.classList.add("show"); return; }
+      const btn = $("#mSave"); btn.disabled = true; const old = btn.textContent; btn.textContent = "保存中…";
+      try {
+        const res = await api("dnat/save", { body: { id: isEdit ? rule.id : "", name, proto: fd.get("proto"), ports, target_port: String(fd.get("target_port") || "").trim(), target_mode: mode, target_mac: mac, suffix, target_ipv6: String(fd.get("target_ipv6") || "").trim(), enabled: !!fd.get("enabled") } });
+        state.dnat = res.state;
+        close(); toast(isEdit ? "端口转发已保存并生效" : "端口转发已添加并生效");
+        await onEnterView();
+      } catch (ex) { errEl.textContent = ex.message || "保存失败"; errEl.classList.add("show"); btn.disabled = false; btn.textContent = old; }
+    };
+    setTimeout(() => { const i = mask.querySelector('input[name="name"]'); if (i) i.focus(); }, 30);
+  }
+
+  /* =====================================================================
+     IPv6 FIREWALL
+     ===================================================================== */
+  function renderIpv6(root) {
+    if (state.rules === null) { root.innerHTML = `<div class="loading"><span class="spinner dark"></span>加载规则…</div>`; return; }
+    if (!Array.isArray(state.rules)) state.rules = [];
+    const on = state.ipv6Master;
+    const rows = state.rules.map((r) => {
+      const protoCls = r.proto === "tcp" ? "chip-tcp" : r.proto === "udp" ? "chip-udp" : "chip-both";
+      const ports = String(r.ports || "").split(/\s+/).filter(Boolean).map((p) => `<span class="chip">${esc(p)}</span>`).join("");
+      const isRouter = r.scope === "router";
+      return `<tr data-id="${esc(r.id)}">
+        <td><div class="name-cell"><span class="avatar ${r.enabled ? "indigo" : ""}">${ic("shield")}</span><div><div style="font-weight:650">${esc(r.name || "未命名规则")}</div><div class="dim" style="font-size:11.5px">WAN → ${isRouter ? "路由器本机" : "LAN"} · IPv6</div></div></div></td>
+        <td><span class="chip ${protoCls}">${r.proto === "both" ? "TCP + UDP" : r.proto.toUpperCase()}</span></td>
+        <td>${ports || '<span class="dim">未指定（全部端口）</span>'}</td>
+        <td>${isRouter ? '<span class="badge badge-amber badge-plain">路由器本机</span>' : (r.dest_ip ? `<span class="mono">${esc(r.dest_ip)}</span>` : '<span class="dim">所有局域网设备</span>')}</td>
+        <td><label class="switch"><input type="checkbox" class="rule-toggle" ${r.enabled ? "checked" : ""}><span class="slider"></span></label></td>
+        <td class="actions">
+          <button class="btn btn-sm btn-ghost rule-edit" title="编辑">${ic("edit")}</button>
+          <button class="btn btn-sm btn-danger-soft rule-del" title="删除">${ic("trash")}</button>
+        </td>
+      </tr>`;
+    }).join("");
+    root.innerHTML = `
+      <div class="stack list-enter">
+        <div class="card">
+          <div class="card-body" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+            <div class="stat-icon ${on ? "ico-green" : "ico-red"}" style="width:46px;height:46px;border-radius:14px">${ic("shield")}</div>
+            <div class="grow" style="min-width:220px">
+              <div style="font-weight:700;font-size:15px">IPv6 防火墙总开关</div>
+              <div style="color:var(--text-2);font-size:12.5px;margin-top:2px">${on ? "已开启：默认拦截 WAN 入站 IPv6 流量，仅放行下方启用的端口规则。" : "已关闭：放行所有 IPv6 入站流量，下方规则会失效（不再需要）。"}</div>
+            </div>
+            <label class="switch switch-accent" style="width:52px;height:29px" title="IPv6 防火墙总开关">
+              <input type="checkbox" id="fwMaster" ${on ? "checked" : ""}><span class="slider" style="--x:1"></span>
+            </label>
+          </div>
+        </div>
+
+        ${!on ? `<div class="banner banner-danger">${ic("alert")}<div><b>当前防火墙处于关闭状态。</b>所有 IPv6 设备的全部端口都暴露在公网。建议开启总开关，然后仅对需要的端口（如 Home Assistant、NAS、远程桌面）添加放行规则。</div></div>` : ""}
+
+        <div class="card">
+          <div class="card-head">
+            <div><h2>${ic("link")}自定义放行规则 <span class="badge badge-plain badge-indigo" style="margin-left:4px">${state.rules.length} 条</span></h2><div class="desc">开启防火墙时生效，按 WAN 入站端口放行到局域网设备或路由器本机</div></div>
+            <button class="btn btn-primary btn-sm" id="addRuleBtn">${ic("plus")}<span>新增规则</span></button>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead><tr><th>名称</th><th>协议</th><th>放行端口</th><th>目标设备</th><th>启用</th><th style="text-align:right">操作</th></tr></thead>
+                <tbody>
+                  ${rows || `<tr><td colspan="6"><div class="empty"><div class="empty-ico">${ic("shield")}</div><b>还没有自定义规则</b>点击“新增规则”放行例如 8123（Home Assistant）、8096（Jellyfin）或 3389（远程桌面）</div></td></tr>`}
+                </tbody>
+              </table>
+            </div>
+            <div class="banner banner-info" style="margin-top:16px">${ic("info")}<div><b>怎么填写：</b>端口支持单个（<code>8123</code>）、多个（空格或逗号分隔，如 <code>80 443 8123</code>）和范围（<code>8000-8100</code>）。放行对象选“局域网设备”时，目标 IP 留空表示对所有局域网设备放行；填写某个设备的 IPv6 地址则只放行该设备。放行对象选“路由器本机”时，端口由路由器自身提供服务（如 11111）。规则保存在路由器 UCI 配置中，重启后依然有效。</div></div>
+          </div>
+        </div>
+      </div>`;
+
+    const master = $("#fwMaster");
+    master.onchange = async () => {
+      const want = master.checked;
+      master.disabled = true;
+      if (!want) {
+        const ok = await confirmDialog("关闭 IPv6 防火墙？", "关闭后，所有 IPv6 设备的全部端口都会暴露到公网。你的防火墙规则仍会保留，但不再拦截。确认关闭？", "确认关闭", "danger");
+        if (!ok) { master.checked = true; master.disabled = false; return; }
+      }
+      try {
+        const res = await api("ipv6/master", { body: { enable: want } });
+        state.ipv6Master = res.enabled;
+        toast(want ? "IPv6 防火墙已开启" : "IPv6 防火墙已关闭");
+        await onEnterView();
+      } catch (e) { toast(e.message, "err"); master.checked = !want; master.disabled = false; }
+    };
+    $("#addRuleBtn").onclick = () => openRuleDialog(null);
+    $$(".rule-edit").forEach((b) => { b.onclick = () => { const id = b.closest("tr").dataset.id; openRuleDialog(state.rules.find((r) => r.id === id)); }; });
+    $$(".rule-del").forEach((b) => { b.onclick = async () => {
+      const id = b.closest("tr").dataset.id; const rule = state.rules.find((r) => r.id === id);
+      const ok = await confirmDialog("删除规则", `确定删除规则“${rule ? rule.name : id}”吗？`, "删除", "danger");
+      if (!ok) return;
+      try { const res = await api("ipv6/delete", { body: { id } }); state.rules = res.rules; state.ipv6Master = res.enabled; toast("规则已删除"); await onEnterView(); } catch (e) { toast(e.message, "err"); }
+    }; });
+    $$(".rule-toggle").forEach((cb) => { cb.onchange = async () => {
+      const id = cb.closest("tr").dataset.id; cb.disabled = true;
+      try { const res = await api("ipv6/toggle", { body: { id, enabled: cb.checked } }); state.rules = res.rules; toast(cb.checked ? "规则已启用" : "规则已停用"); await onEnterView(); } catch (e) { toast(e.message, "err"); cb.checked = !cb.checked; cb.disabled = false; }
+    }; });
+  }
+
+  function openRuleDialog(rule) {
+    const isEdit = !!rule;
+    const mask = document.createElement("div");
+    mask.className = "modal-mask";
+    mask.innerHTML = `
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-head"><h3>${isEdit ? "编辑 IPv6 放行规则" : "新增 IPv6 放行规则"}</h3><button class="modal-close" id="mClose">✕</button></div>
+        <form id="ruleForm">
+          <div class="modal-body">
+            <div class="field"><label>规则名称</label><input class="input" name="name" maxlength="60" placeholder="例如：Home Assistant" value="${esc(rule ? rule.name : "")}" required></div>
+            <div class="field"><label>协议</label><select class="input" name="proto"><option value="tcp" ${!rule || rule.proto === "tcp" ? "selected" : ""}>TCP</option><option value="udp" ${rule && rule.proto === "udp" ? "selected" : ""}>UDP</option><option value="both" ${rule && rule.proto === "both" ? "selected" : ""}>TCP + UDP</option></select></div>
+            <div class="field"><label>放行端口 <span class="hint">单个、多个（空格/逗号）或范围，如 8123 或 8000-8100</span></label><input class="input" name="ports" placeholder="8123" value="${esc(rule ? rule.ports : "")}" required></div>
+            <div class="field"><label>放行对象</label><select class="input" name="scope"><option value="lan" ${!rule || rule.scope !== "router" ? "selected" : ""}>局域网设备（转发 LAN）</option><option value="router" ${rule && rule.scope === "router" ? "selected" : ""}>路由器本机（INPUT）</option></select></div>
+            <div class="field" id="destIpField"><label>目标设备 IPv6 地址 <span class="hint">留空 = 所有局域网设备</span></label><input class="input mono" name="dest_ip" placeholder="例如 2001:db8:1:2::442" value="${esc(rule ? rule.dest_ip : "")}"></div>
+            <div class="switch-row"><div><div class="sr-title">立即启用</div><div class="sr-desc">关闭则仅保存规则但不放行</div></div><label class="switch"><input type="checkbox" name="enabled" ${!rule || rule.enabled ? "checked" : ""}><span class="slider"></span></label></div>
+            <div class="field-error login-error" id="ruleErr"></div>
+          </div>
+          <div class="modal-foot"><button type="button" class="btn" id="mCancel">取消</button><button type="submit" class="btn btn-primary" id="mSave">${isEdit ? "保存修改" : "添加并生效"}</button></div>
+        </form>
+      </div>`;
+    document.body.appendChild(mask);
+    const close = () => mask.remove();
+    mask.onclick = (e) => { if (e.target === mask) close(); };
+    $("#mClose").onclick = close; $("#mCancel").onclick = close;
+    const scopeSel = mask.querySelector('select[name="scope"]');
+    const destField = mask.querySelector("#destIpField");
+    const syncScope = () => { destField.style.display = scopeSel.value === "router" ? "none" : ""; };
+    scopeSel.onchange = syncScope; syncScope();
+    $("#ruleForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const errEl = $("#ruleErr"); errEl.classList.remove("show");
+      const name = String(fd.get("name") || "").trim();
+      const ports = String(fd.get("ports") || "").trim();
+      if (!name) { errEl.textContent = "请填写规则名称"; errEl.classList.add("show"); return; }
+      if (!ports) { errEl.textContent = "请填写要放行的端口"; errEl.classList.add("show"); return; }
+      const btn = $("#mSave"); btn.disabled = true; const old = btn.textContent; btn.textContent = "保存中…";
+      try {
+        const res = await api("ipv6/save", { body: { id: isEdit ? rule.id : "", name, proto: fd.get("proto"), ports, scope: fd.get("scope"), dest_ip: String(fd.get("dest_ip") || "").trim(), enabled: !!fd.get("enabled") } });
+        state.rules = res.rules; state.ipv6Master = res.enabled;
+        close(); toast(isEdit ? "规则已保存并生效" : "规则已添加并生效");
+        await onEnterView();
+      } catch (ex) { errEl.textContent = ex.message || "保存失败"; errEl.classList.add("show"); btn.disabled = false; btn.textContent = old; }
+    };
+    setTimeout(() => { const i = mask.querySelector('input[name="name"]'); if (i) i.focus(); }, 30);
+  }
+
+  /* =====================================================================
+     DOMAIN REDIRECTS
+     ===================================================================== */
+  function renderDomains(root) {
+    if (state.domains === null) { root.innerHTML = `<div class="loading"><span class="spinner dark"></span>加载域名重定向…</div>`; return; }
+    const domains = Array.isArray(state.domains) ? state.domains : [];
+    const rows = domains.map((d) => `<tr>
+        <td><div class="name-cell"><span class="avatar orange">${ic("globe")}</span><span class="mono" style="font-size:13px">${esc(d.domain)}</span></div></td>
+        <td><span class="chip">${esc(d.ip)}</span></td>
+        <td class="dim" style="font-size:11.5px">${d.parsed ? "已生效" : "格式异常"}</td>
+        <td class="actions"><button class="btn btn-sm btn-danger-soft dom-del" data-index="${d.index}" title="删除">${ic("trash")}</button></td>
+      </tr>`).join("");
+    root.innerHTML = `
+      <div class="stack list-enter">
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><div><h2>${ic("plus")}新增域名重定向</h2><div class="desc">等价于 dnsmasq 的 address=/域名/IP</div></div></div>
+            <div class="card-body">
+              <form id="domainForm" class="stack" style="gap:14px">
+                <div class="field"><label>域名</label><input class="input mono" name="domain" placeholder="例如 smartplug.example.com" autocomplete="off" spellcheck="false" required></div>
+                <div class="field"><label>解析到 IP 地址 <span class="hint">支持 IPv4 / IPv6，通常填目标设备的内网地址</span></label><input class="input mono" name="ip" placeholder="例如 192.168.31.203" autocomplete="off" spellcheck="false" required></div>
+                <div class="row"><button class="btn btn-primary" type="submit" id="domSave">${ic("plus")}<span>添加并生效</span></button><span class="dim" style="font-size:12px">保存后重启 dnsmasq，几秒内生效</span></div>
+              </form>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h2>${ic("info")}说明</h2></div></div>
+            <div class="card-body">
+              <div class="stack" style="gap:10px">
+                <div class="banner banner-info">${ic("info")}<div>路由器会直接回答该域名的 A / AAAA 查询，局域网内所有使用路由器 DNS 的设备都会生效。</div></div>
+                <div class="banner banner-info">${ic("info")}<div>支持 IPv6 地址（如 <code>2001:db8:1:2::442</code>），可用于给 NAS / Home Assistant 的 IPv6 域名做固定解析。</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h2>${ic("globe")}已有域名重定向 <span class="badge badge-plain badge-orange" style="margin-left:4px">${domains.length} 条</span></h2></div></div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead><tr><th>域名</th><th>解析到</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>
+                <tbody>${rows || `<tr><td colspan="4"><div class="empty"><div class="empty-ico">${ic("globe")}</div><b>还没有域名重定向</b>在左侧添加第一条吧</div></td></tr>`}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    $("#domainForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const domain = String(fd.get("domain") || "").trim().toLowerCase();
+      const ip = String(fd.get("ip") || "").trim();
+      if (!domain || !ip) return;
+      const btn = $("#domSave"); btn.disabled = true;
+      try {
+        const res = await api("domains/save", { body: { domain, ip } });
+        state.domains = Array.isArray(res.entries) ? res.entries : [];
+        e.target.reset();
+        toast("已保存，域名 " + domain + " 现在解析到 " + ip);
+        await onEnterView();
+      } catch (ex) { toast(ex.message, "err"); btn.disabled = false; }
+    };
+    $$(".dom-del").forEach((b) => { b.onclick = async () => {
+      const idx = Number(b.dataset.index); const entry = (Array.isArray(state.domains) ? state.domains : []).find((d) => d.index === idx);
+      const ok = await confirmDialog("删除域名重定向", `确定删除 ${entry ? entry.domain : "该条目"} → ${entry ? entry.ip : ""} 吗？`, "删除", "danger");
+      if (!ok) return;
+      try { const res = await api("domains/delete", { body: { index: idx, raw: entry ? entry.raw : undefined } }); state.domains = Array.isArray(res.entries) ? res.entries : []; toast("已删除"); await onEnterView(); } catch (ex) { toast(ex.message, "err"); }
+    }; });
+  }
+
+  /* =====================================================================
+     DEVICES
+     ===================================================================== */
+  function renderDevices(root) {
+    if (state.devices === null) { root.innerHTML = `<div class="loading"><span class="spinner dark"></span>加载设备…</div>`; return; }
+    const list = Array.isArray(state.devices) ? state.devices : [];
+    const online = list.filter((d) => d.online).length;
+    const stat = list.filter((d) => d.static).length;
+    const rowHtml = (d) => {
+      const isStatic = d.static, isOnline = d.online;
+      return `<tr>
+        <td><div class="name-cell"><span class="avatar ${isOnline ? "green" : ""}">${esc((d.name || "?").slice(0, 1).toUpperCase())}</span><div><div style="font-weight:650">${esc(d.name || d.hostname || "未知设备")}</div>${d.hostname && d.hostname !== d.name ? `<div class="dim" style="font-size:11.5px">${esc(d.hostname)}</div>` : ""}</div></div></td>
+        <td class="mono">${esc(d.ip)}</td>
+        <td class="mono">${esc(d.mac)}</td>
+        <td><span class="badge ${isOnline ? "badge-green" : "badge-gray"}">${isOnline ? "在线" : (d.state === "STALE" ? "最近活跃" : "离线")}</span>${isStatic ? ' <span class="badge badge-indigo badge-plain">静态</span>' : ""}</td>
+        <td class="dim" style="font-size:12px">${isStatic ? "永久保留" : (d.expires ? fmtRemain(d.remaining) : "—")}</td>
+      </tr>`;
+    };
+    const emptyRow = `<tr><td colspan="5"><div class="empty"><div class="empty-ico">${ic("devices")}</div><b>没有匹配的设备</b>换个关键词试试</div></td></tr>`;
+    const filterRows = (q) => {
+      q = (q || "").trim().toLowerCase();
+      const f = q ? list.filter((d) => (d.name + " " + d.hostname + " " + d.ip + " " + d.mac).toLowerCase().includes(q)) : list;
+      return { count: f.length, html: f.length ? f.map(rowHtml).join("") : emptyRow };
+    };
+    const initial = filterRows(state.deviceFilter);
+    root.innerHTML = `
+      <div class="stack list-enter">
+        <div class="grid grid-3">
+          <div class="card stat"><div class="stat-top"><span class="stat-label">在线设备</span><span class="stat-icon ico-green">${ic("devices")}</span></div><div class="stat-value">${online}<small>台</small></div><div class="stat-note">最近 2 分钟内有 IPv4 流量</div></div>
+          <div class="card stat"><div class="stat-top"><span class="stat-label">DHCP 租约 / 已知设备</span><span class="stat-icon ico-slate">${ic("link")}</span></div><div class="stat-value">${list.length}<small>台</small></div><div class="stat-note">含静态绑定和当前租约</div></div>
+          <div class="card stat"><div class="stat-top"><span class="stat-label">静态 IP 绑定</span><span class="stat-icon ico-indigo">${ic("shield")}</span></div><div class="stat-value">${stat}<small>条</small></div><div class="stat-note">在“局域网设置”中管理</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head dev-head">
+            <div><h2>${ic("devices")}局域网设备 <span class="badge badge-plain badge-green" id="devCount" style="margin-left:4px">${initial.count} / ${list.length}</span></h2><div class="desc">数据来自 DHCP 租约与内核邻居表，点击“刷新”可更新</div></div>
+            <div class="row dev-tools"><input class="input" id="devSearch" placeholder="搜索名称 / IP / MAC" value="${esc(state.deviceFilter)}" style="width:210px"><button class="btn btn-sm" id="devRefresh">${ic("refresh")}<span>刷新</span></button></div>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead><tr><th>设备</th><th>IP 地址</th><th>MAC 地址</th><th>状态</th><th>租约剩余</th></tr></thead>
+                <tbody id="devTbody">${initial.html}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    const search = $("#devSearch");
+    search.oninput = () => {
+      state.deviceFilter = search.value;
+      const r = filterRows(search.value);
+      const tb = $("#devTbody"); if (tb) tb.innerHTML = r.html;
+      const c = $("#devCount"); if (c) c.textContent = r.count + " / " + list.length;
+    };
+    $("#devRefresh").onclick = () => onEnterView(true);
+  }
+
+  /* =====================================================================
+     DIAGNOSTICS
+     ===================================================================== */
+  const DIAG_KINDS = [
+    { v: "ping4", label: "Ping (IPv4)" },
+    { v: "ping6", label: "Ping (IPv6)" },
+    { v: "dns", label: "DNS 解析（路由器）" },
+    { v: "dns_public", label: "DNS 解析（阿里 223.5.5.5）" },
+    { v: "traceroute4", label: "路由追踪 (IPv4)" },
+    { v: "traceroute6", label: "路由追踪 (IPv6)" },
+    { v: "http", label: "HTTP / HTTPS 探测" },
+  ];
+  function renderDiag(root) {
+    root.innerHTML = `
+      <div class="stack list-enter">
+        <div class="card">
+          <div class="card-head"><div><h2>${ic("pulse")}网络诊断</h2><div class="desc">从路由器本机发起探测，排查外网连通性、DNS 与 IPv6 问题</div></div></div>
+          <div class="card-body">
+            <form id="diagForm" class="row" style="align-items:flex-end;gap:12px">
+              <div class="field" style="width:210px"><label>诊断类型</label><select class="input" name="kind">${DIAG_KINDS.map((k) => `<option value="${k.v}" ${state.diagKind === k.v ? "selected" : ""}>${k.label}</option>`).join("")}</select></div>
+              <div class="field grow"><label>目标 <span class="hint">域名或 IP 地址</span></label><input class="input mono" name="target" placeholder="例如 speed.neu6.edu.cn 或 2400:3200::1" value="${esc(state.diagTarget)}" autocomplete="off" spellcheck="false" required></div>
+              <div class="field" id="diagSchemeField" style="width:110px"><label>协议</label><select class="input" name="scheme"><option value="http" ${state.diagScheme === "http" ? "selected" : ""}>http</option><option value="https" ${state.diagScheme === "https" ? "selected" : ""}>https</option></select></div>
+              <div class="field" id="diagPortField" style="width:130px"><label>端口</label><input class="input mono" name="port" inputmode="numeric" placeholder="443" value="${esc(state.diagPort)}"></div>
+              <button class="btn btn-primary" type="submit" id="diagRun">${ic("pulse")}<span>开始诊断</span></button>
+            </form>
+            <div class="banner banner-info" style="margin-top:14px">${ic("info")}<div>提示：纯 IPv6 站点（只有 AAAA 记录）无法通过 IPv4 访问；若路由器能 ping6 通但 TCP 超时，通常是运营商或目标站点侧的 IPv6 策略问题。</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>${ic("link")}诊断输出</h2><span class="dim" style="font-size:12px" id="diagHint"></span></div>
+          <div class="card-body">
+            <pre class="diag-out" id="diagOut">${state.diagOut ? esc(state.diagOut) : '<span class="diag-empty">等待开始诊断…</span>'}</pre>
+          </div>
+        </div>
+      </div>`;
+    const form = $("#diagForm");
+    const syncFields = () => {
+      const kind = form.kind.value;
+      state.diagKind = kind;
+      const showHttp = kind === "http";
+      $("#diagSchemeField").style.display = showHttp ? "" : "none";
+      $("#diagPortField").style.display = showHttp ? "" : "none";
+    };
+    form.kind.onchange = syncFields; syncFields();
+    form.target.oninput = () => { state.diagTarget = form.target.value; };
+    form.port.oninput = () => { state.diagPort = form.port.value; };
+    form.scheme.onchange = () => { state.diagScheme = form.scheme.value; };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const target = form.target.value.trim();
+      if (!target) return;
+      state.diagTarget = target; state.diagKind = form.kind.value; state.diagScheme = form.scheme.value; state.diagPort = form.port.value.trim();
+      const btn = $("#diagRun"); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span><span>诊断中…</span>';
+      const out = $("#diagOut"); out.innerHTML = '<span class="diag-empty">正在从路由器发起诊断，请稍候…</span>'; $("#diagHint").textContent = "";
+      try {
+        const res = await api("diag/run", { body: { kind: state.diagKind, target, scheme: state.diagScheme, port: state.diagPort } });
+        state.diagOut = res.output || "（无输出）";
+        out.textContent = state.diagOut;
+        $("#diagHint").textContent = "完成 · " + new Date().toLocaleTimeString();
+      } catch (ex) {
+        state.diagOut = "错误：" + ex.message;
+        out.textContent = state.diagOut;
+      } finally { btn.disabled = false; btn.innerHTML = ic("pulse") + "<span>开始诊断</span>"; }
+    };
+  }
+
+  /* ---------------- confirm dialog ---------------- */
+  function confirmDialog(title, body, okText, kind) {
+    return new Promise((resolve) => {
+      const mask = document.createElement("div"); mask.className = "modal-mask";
+      mask.innerHTML = `<div class="modal" style="max-width:430px">
+          <div class="modal-head"><h3>${esc(title)}</h3><button class="modal-close" data-x>✕</button></div>
+          <div class="modal-body"><div style="font-size:13px;color:var(--text-2);line-height:1.7">${esc(body)}</div></div>
+          <div class="modal-foot"><button class="btn" data-x>取消</button><button class="btn ${kind === "danger" ? "btn-danger" : "btn-primary"}" data-ok>${esc(okText || "确定")}</button></div>
+        </div>`;
+      const done = (v) => { mask.remove(); resolve(v); };
+      mask.querySelector("[data-ok]").onclick = () => done(true);
+      mask.querySelectorAll("[data-x]").forEach((b) => { b.onclick = () => done(false); });
+      mask.onclick = (e) => { if (e.target === mask) done(false); };
+      document.body.appendChild(mask);
+    });
+  }
+
+  /* ---------------- boot ---------------- */
+  (async function boot() {
+    render();
+    try {
+      const s = await api("session");
+      state.router = s.router || null;
+      state.authed = !!s.authed;
+      if (state.authed) { await loadAll(); }
+    } catch (e) { state.authed = false; }
+    render();
+    if (state.authed) onEnterView();
+  })();
+})();
+</script>
+</body>
+</html>
